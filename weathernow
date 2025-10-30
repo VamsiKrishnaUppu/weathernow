@@ -1,0 +1,76 @@
+import { useState } from "react";
+
+export default function WeatherNow() {
+  const [city, setCity] = useState("");
+  const [weather, setWeather] = useState(null);
+  const [error, setError] = useState("");
+
+  const fetchWeather = async () => {
+    try {
+      setError("");
+      setWeather(null);
+
+      // Step 1: Get coordinates
+      const geoRes = await fetch(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${city}`
+      );
+      const geoData = await geoRes.json();
+
+      if (!geoData.results || geoData.results.length === 0) {
+        setError("City not found!");
+        return;
+      }
+
+      const { latitude, longitude, name, country } = geoData.results[0];
+
+      // Step 2: Get weather data
+      const weatherRes = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`
+      );
+      const weatherData = await weatherRes.json();
+
+      setWeather({
+        city: name,
+        country,
+        temp: weatherData.current_weather.temperature,
+        wind: weatherData.current_weather.windspeed,
+        condition: weatherData.current_weather.weathercode,
+      });
+    } catch {
+      setError("Failed to fetch weather data.");
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-sky-400 to-blue-600 text-white p-4">
+      <h1 className="text-3xl font-bold mb-6">🌤️ WeatherNow</h1>
+      <div className="flex gap-2">
+        <input
+          type="text"
+          placeholder="Enter city..."
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+          className="p-2 rounded-xl text-black outline-none"
+        />
+        <button
+          onClick={fetchWeather}
+          className="bg-white text-blue-600 px-4 py-2 rounded-xl font-semibold"
+        >
+          Get Weather
+        </button>
+      </div>
+
+      {error && <p className="mt-4 text-red-200">{error}</p>}
+
+      {weather && (
+        <div className="mt-6 bg-white/20 backdrop-blur-md rounded-2xl p-6 text-center">
+          <h2 className="text-2xl font-bold">
+            📍 {weather.city}, {weather.country}
+          </h2>
+          <p className="text-xl mt-2">🌡️ {weather.temp}°C</p>
+          <p className="mt-1">💨 Wind: {weather.wind} km/h</p>
+        </div>
+      )}
+    </div>
+  );
+}
